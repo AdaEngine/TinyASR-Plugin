@@ -47,10 +47,28 @@ def archive(platform, version, files, key):
     return output.getvalue()
 
 
-def materialize(cache, stage):
+
+def model_archive(files):
+    """Build the Store data package with no executable or extension manifest."""
+    required = {"en-ru-uk.tzf", "silero_vad.onnx", "LICENSE", "LICENSE.Silero", "NOTICE"}
+    if set(files) != required or not all(files.values()) or sum(map(len, files.values())) > 42_000_000:
+        raise ValueError("Invalid model package")
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        for name, value in sorted(files.items()):
+            info = zipfile.ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, value, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    return output.getvalue()
+
+
+def materialize(cache, stage, *, include_models=True):
     """Compile only verified files, even when reusing an existing checkout."""
     lock = json.loads((HERE / "provenance.json").read_bytes())
     for name, metadata in lock["files"].items():
+        if not include_models and name.startswith("models/"):
+            continue
         target = stage / name
         source = cache / name
         if not source.is_file():
