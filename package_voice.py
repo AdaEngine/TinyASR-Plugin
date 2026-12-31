@@ -27,11 +27,23 @@ def archive(platform, version, files, key):
     if (platform not in TARGETS or set(files) != expected
             or not all(files.values()) or sum(map(len, files.values())) > 128 * 1024**2 - 65536):
         raise ValueError("Invalid speech payload")
+    entry = "TinyASR.ada"
+    source = (HERE / entry).read_text(encoding="utf-8")
+    if source.count('version: "1.1.0"') != 1:
+        raise ValueError("Invalid script version marker")
+    files = {**files, entry: source.replace('version: "1.1.0"', f'version: "{version}"').encode("utf-8")}
+    languages = ["en", "ru", "uk"]
     manifest = {
         "extensionID": "org.adaengine.tinyasr", "version": version,
-        "minimumStudioVersion": "0.0.0", "protocolVersion": 4,
+        "minimumStudioVersion": "0.0.0", "protocolVersion": 5,
         "platform": platform, "capability": "speech.transcribe", "transport": "native",
-        "worker": worker, "entryPoint": worker,
+        "worker": worker, "entryPoint": entry,
+        "system": {
+            "entry": entry, "kind": "speech",
+            "speech": {"name": "TinyASR", "languages": languages, "format": "f32le-16000-mono"},
+            "programs": [{"id": "recognizer", "file": worker, "arguments": [[lang] for lang in languages],
+                          "timeoutSeconds": 600, "maximumInputBytes": 20971520}],
+        },
         "publisherKey": base64.b64encode(key.public_key().public_bytes_raw()).decode(),
         "files": {name: hashlib.sha256(value).hexdigest() for name, value in files.items()},
     }
@@ -131,7 +143,7 @@ def build(platform, cache, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("platform", choices=TARGETS)
-    parser.add_argument("--version", default="1.0.0")
+    parser.add_argument("--version", default="1.1.0")
     parser.add_argument("--cache", type=Path, default=Path(".build-tools/voice-086/upstream"))
     parser.add_argument("--output", type=Path, default=Path(".build-tools/voice-086"))
     parser.add_argument("--sign", action="store_true", help="Read a base64 Ed25519 seed from ADA_TINYASR_SIGNING_KEY")
