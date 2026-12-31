@@ -1,0 +1,6 @@
+AdaEngine TinyASR voice worker. Modified tinyasr/src/lib.rs to re-export events_json.
+TinyASR and Telegram models: Apache-2.0. Silero VAD: MIT.
+Training corpus attribution: ESPnet YODAS v3 (CC BY 3.0), https://huggingface.co/datasets/espnet/yodas3
+https://github.com/dkaraush/tinyasr.git c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+https://huggingface.co/TelegramMessenger/TinyASR 0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239
+https://github.com/snakers4/silero-vad.git 446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4

@@ -1,0 +1,7 @@
+.build-tools/
+__pycache__/
+*.zip
+*.dpapi
+*.key
+*.pem
+.env
